@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dynamic Spatial Extension Communicator</title>
+  <title>Dynamic Chrome Extension Communicator</title>
   <style>
     :root {
       --bg-main: #f8fafc;
@@ -154,10 +154,10 @@
   <div class="spatial-container">
     <!-- Left Panel: Dynamic Controls -->
     <div class="panel">
-      <h2>Transmission Control</h2>
+      <h2>Data Transmission Panel</h2>
       
       <div class="form-group">
-        <label for="commMethod">Communication Channel</label>
+        <label for="commMethod">Communication Type</label>
         <select id="commMethod">
           <option value="window">Window (window.postMessage)</option>
           <option value="external">External Connectable (chrome.runtime)</option>
@@ -171,7 +171,7 @@
       </div>
 
       <div class="form-group">
-        <label for="messageInput">Payload / Message</label>
+        <label for="messageInput">Message</label>
         <input type="text" id="messageInput" placeholder="Type a message..." value="Hello Dynamic Extension!">
       </div>
 
@@ -180,7 +180,7 @@
 
     <!-- Right Panel: Logs -->
     <div class="panel">
-      <h2>Signal Monitor</h2>
+      <h2>OUTPUT LOG</h2>
       <div class="console-log" id="consoleLog">
         <div class="log-entry" style="color: #94a3b8; border: none;">System initialized. Ready for dynamic routing...</div>
       </div>

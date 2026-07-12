@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dynamic Spatial Extension Communicator</title>
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --panel-bg: #ffffff;
+      --panel-border: rgba(0, 0, 0, 0.08);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --success: #059669;
+      --input-bg: #f1f5f9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      perspective: 1000px;
+    }
+
+    .spatial-container {
+      width: 100%;
+      max-width: 950px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 2rem;
+      transform: rotateX(2deg) rotateY(-2deg);
+    }
+
+    @media (max-width: 768px) {
+      .spatial-container { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 24px;
+      padding: 2.5rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .panel:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      letter-spacing: -0.025em;
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    select, input {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 0.8rem 1rem;
+      color: var(--text-main);
+      font-size: 1rem;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent);
+      background: var(--panel-bg);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+    }
+
+    button {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0.9rem;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 0.5rem;
+      transition: background 0.2s, transform 0.1s;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
+    }
+
+    button:hover { background: var(--accent-hover); }
+    button:active { transform: scale(0.98); }
+
+    /* Conditional highlight for External ID field */
+    .highlight-field {
+      border: 1px dashed var(--accent);
+    }
+
+    .console-log {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 1rem;
+      height: 380px;
+      overflow-y: auto;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.9rem;
+    }
+
+    .log-entry {
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .log-direction {
+      font-weight: bold;
+      color: #818cf8;
+    }
+
+    .log-direction.in { color: #34d399; }
+    .log-time { color: #94a3b8; font-size: 0.75rem; float: right; }
+    .log-body { margin-top: 0.25rem; word-break: break-all; color: #f1f5f9; }
+  </style>
+</head>
+<body>
+
+  <div class="spatial-container">
+    <!-- Left Panel: Dynamic Controls -->
+    <div class="panel">
+      <h2>Transmission Control</h2>
+      
+      <div class="form-group">
+        <label for="commMethod">Communication Channel</label>
+        <select id="commMethod">
+          <option value="window">Window (window.postMessage)</option>
+          <option value="external">External Connectable (chrome.runtime)</option>
+        </select>
+      </div>
+
+      <!-- NEW: Dynamic Target Extension ID Field -->
+      <div class="form-group" id="extIdGroup" style="display: none;">
+        <label for="extensionIdInput">Target Chrome Extension ID</label>
+        <input type="text" id="extensionIdInput" placeholder="e.g., abcdefghijklmnopqrstuvwxyzabcdef" value="">
+      </div>
+
+      <div class="form-group">
+        <label for="messageInput">Payload / Message</label>
+        <input type="text" id="messageInput" placeholder="Type a message..." value="Hello Dynamic Extension!">
+      </div>
+
+      <button id="sendBtn">Transmit Message</button>
+    </div>
+
+    <!-- Right Panel: Logs -->
+    <div class="panel">
+      <h2>Signal Monitor</h2>
+      <div class="console-log" id="consoleLog">
+        <div class="log-entry" style="color: #94a3b8; border: none;">System initialized. Ready for dynamic routing...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // UI References
+    const commMethodSelect = document.getElementById('commMethod');
+    const extIdGroup = document.getElementById('extIdGroup');
+    const extensionIdInput = document.getElementById('extensionIdInput');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const consoleLog = document.getElementById('consoleLog');
+
+    // Dynamically show/hide the Extension ID input based on selection
+    commMethodSelect.addEventListener('change', () => {
+      if (commMethodSelect.value === 'external') {
+        extIdGroup.style.display = 'block';
+        extensionIdInput.classList.add('highlight-field');
+      } else {
+        extIdGroup.style.display = 'none';
+        extensionIdInput.classList.remove('highlight-field');
+      }
+    });
+
+    // Logging helper
+    function logToScreen(direction, channel, data) {
+      const time = new Date().toLocaleTimeString();
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      
+      const dirClass = direction === 'SENT' ? 'out' : 'in';
+      const arrow = direction === 'SENT' ? '→' : '←';
+
+      entry.innerHTML = `
+        <div>
+          <span class="log-direction ${dirClass}">${arrow} ${direction}</span> 
+          <span style="color: #94a3b8; font-size: 0.8rem;">[${channel}]</span>
+          <span class="log-time">${time}</span>
+        </div>
+        <div class="log-body">${JSON.stringify(data)}</div>
+      `;
+      
+      consoleLog.prepend(entry);
+    }
+
+    // -----------------------------------------------------------------
+    // 1. GLOBAL RECEIVER (For Content Scripts using Window Communication)
+    // -----------------------------------------------------------------
+    window.addEventListener('message', (event) => {
+      if (event.source !== window) return;
+
+      // Accepts generic structured payload from content scripts
+      if (event.data && event.data.source === 'my-extension-content-script') {
+        logToScreen('RECEIVED', 'Window API', event.data.payload);
+      }
+    });
+
+    // -----------------------------------------------------------------
+    // 2. DYNAMIC TRANSMITTER
+    // -----------------------------------------------------------------
+    sendBtn.addEventListener('click', () => {
+      const method = commMethodSelect.value;
+      const payloadText = messageInput.value;
+      
+      const messagePayload = {
+        sender: 'spatial-webpage',
+        text: payloadText,
+        timestamp: Date.now()
+      };
+
+      if (method === 'window') {
+        logToScreen('SENT', 'Window API', messagePayload);
+        
+        window.postMessage({
+          source: 'spatial-webpage-window',
+          payload: messagePayload
+        }, '*');
+
+      } else if (method === 'external') {
+        // Fetch the ID dynamically typed by the user at runtime
+        const dynamicExtensionId = extensionIdInput.value.trim();
+
+        if (!dynamicExtensionId) {
+          logToScreen('RECEIVED', 'Validation Error', 'Please enter a valid target Extension ID.');
+          return;
+        }
+
+        logToScreen('SENT', `External: ${dynamicExtensionId}`, messagePayload);
+
+        if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
+          
+          // Send message directly to the dynamically input Extension ID
+          chrome.runtime.sendMessage(dynamicExtensionId, messagePayload, (response) => {
+            if (chrome.runtime.lastError) {
+              logToScreen('RECEIVED', 'External Error', chrome.runtime.lastError.message);
+              return;
+            }
+            logToScreen('RECEIVED', 'External Connectable Response', response);
+          });
+
+        } else {
+          logToScreen('RECEIVED', 'Environment Error', 'chrome.runtime is unavailable. You must run this webpage on a local webserver (like localhost) for cross-extension verification to execute.');
+        }
+      }
+    });
+  </script>
+</body>
+</html>
